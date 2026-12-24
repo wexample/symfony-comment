@@ -1,7 +1,7 @@
 {
   "name": "wexample/symfony-comment",
   "description": "Comments on anything an application publishes: written by its users or by visitors, answering one another, held until they are approved",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "type": "library",
   "license": "MIT",
   "autoload": {
