@@ -140,7 +140,9 @@ class Comment extends AbstractEntity
         $this->author = null;
         $this->authorName = mb_substr($name, 0, 255);
         $this->authorEmail = $email;
-        $this->authorUrl = $url;
+        // Shown as the link on the visitor's name: a web address or nothing,
+        // any other scheme — `javascript:` — running where it is clicked.
+        $this->authorUrl = null !== $url && 1 === preg_match('~^https?://~i', $url) ? $url : null;
 
         return $this;
     }

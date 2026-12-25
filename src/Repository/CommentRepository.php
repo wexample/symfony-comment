@@ -2,6 +2,7 @@
 
 namespace Wexample\SymfonyComment\Repository;
 
+use InvalidArgumentException;
 use Wexample\SymfonyComment\Entity\Comment;
 use Wexample\SymfonyComment\Entity\Traits\Manipulator\CommentEntityManipulatorTrait;
 use Wexample\SymfonyComment\Enum\CommentStatus;
@@ -20,6 +21,8 @@ class CommentRepository extends AbstractRepository
     /**
      * A comment on $subject — answering $parent, which must be one of its
      * own —, held until it is approved.
+     *
+     * @throws InvalidArgumentException for a parent that is a comment on something else
      */
     public function createNewComment(
         object $subject,
@@ -27,6 +30,11 @@ class CommentRepository extends AbstractRepository
         ?Comment $parent = null
     ): Comment {
         [$class, $id] = $this->identify($subject);
+
+        // It would be counted for this subject and read under the other's.
+        if (null !== $parent && ($parent->getSubjectClass() !== $class || $parent->getSubjectId() !== $id)) {
+            throw new InvalidArgumentException('A comment answers a comment on the same subject.');
+        }
 
         return new Comment($class, $id, $body, $parent);
     }
@@ -40,6 +48,10 @@ class CommentRepository extends AbstractRepository
         [$class, $id] = $this->identify($subject);
 
         return $this->createQueryBuilder('comment')
+            // Their answers are read with them: asked thread by thread, a
+            // page of threads costs a query each.
+            ->addSelect('reply')
+            ->leftJoin('comment.replies', 'reply')
             ->where('comment.subjectClass = :class')
             ->andWhere('comment.subjectId = :id')
             ->andWhere('comment.status = :status')
